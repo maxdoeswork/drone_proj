@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+<world name="swarm_world">
+  <physics name="default" type="ignored">
+    <max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor>
+  </physics>
+  <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+  <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+  <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+  <light type="directional" name="sun">
+    <pose>0 0 200 0 0 0</pose><direction>-0.5 0.3 -1</direction>
+    <diffuse>1 1 1 1</diffuse><cast_shadows>true</cast_shadows>
+  </light>
+
+  <include><uri>model://terrain</uri></include>
+
+  <model name="water"><static>true</static>
+    <pose>0 0 3.50 0 0 0</pose>
+    <link name="l"><visual name="v">
+      <geometry><box><size>1000 1000 0.1</size></box></geometry>
+      <material><ambient>0.1 0.3 0.6 1</ambient><diffuse>0.1 0.35 0.7 1</diffuse>
+        <transparency>0.45</transparency></material>
+    </visual></link>
+  </model>
+
+  <model name="tower"><static>true</static>
+    <pose>-30 0 31.45 0 0 0</pose>
+    <link name="l">
+      <visual name="v"><geometry><cylinder><radius>0.6</radius><length>30</length></cylinder></geometry>
+        <material><diffuse>0.8 0.1 0.1 1</diffuse></material></visual>
+      <collision name="c"><geometry><cylinder><radius>0.6</radius><length>30</length></cylinder></geometry></collision>
+    </link>
+  </model>
+
+  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
+    <name>drone_1</name><pose>-60 20 60 0 0 0</pose></include>
+  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
+    <name>drone_2</name><pose>100 0 90 0 0 0</pose></include>
+  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
+    <name>drone_3</name><pose>350 50 140 0 0 0</pose></include>
+</world>
+</sdf>
