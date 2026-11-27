@@ -624,14 +624,5 @@
       </link>
       <pose>105.000 -78.000 0.083 0 0 0</pose>
     </model>
-    <gui fullscreen="0">
-      <plugin filename="MinimalScene" name="3D View">
-        <engine>ogre2</engine>
-        <scene>scene</scene>
-        <ambient_light>0.65 0.65 0.65</ambient_light>
-        <background_color>0.72 0.78 0.84</background_color>
-        <camera_pose>-205 -205 220 0 0.55 0.78</camera_pose>
-      </plugin>
-    </gui>
   </world>
 </sdf>

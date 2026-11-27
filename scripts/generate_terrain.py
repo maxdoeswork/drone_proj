@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = "simulation.json"
+CONFIG_PATH = ROOT / "config" / "simulation.json"
 WORLD_PATH = ROOT / "worlds" / "swarm_world.sdf"
 MESH_DIR = ROOT / "worlds" / "meshes"
 
@@ -67,9 +67,78 @@ def write_dae(path: Path, vertices: list[tuple[float, float, float]], triangles:
         ET.SubElement(accessor, tag("param"), {"name": axis, "type": "float"})
     vertices_node = ET.SubElement(mesh, tag("vertices"), {"id": "terrain_vertices"})
     ET.SubElement(vertices_node, tag("input"), {"semantic": "POSITION", "source": "#terrain_positions"})
-    tris = ET.SubElement(mesh, tag("triangles"), {"count": str(len(triangles))})
-    ET.SubElement(tris, tag("input"), {"semantic": "VERTEX", "source": "#terrain_vertices", "offset": "0"})
-    ET.SubElement(tris, tag("p")).text = " ".join(str(i) for tri in triangles for i in tri)
+    # Calculate vertex normals from adjacent triangle faces.
+    normals = [[0.0, 0.0, 0.0] for _ in vertices]
+
+    for a, b, c in triangles:
+        u = [vertices[b][i] - vertices[a][i] for i in range(3)]
+        v = [vertices[c][i] - vertices[a][i] for i in range(3)]
+
+        normal = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0]
+        ]
+
+        for idx in (a, b, c):
+            for i in range(3):
+                normals[idx][i] += normal[i]
+
+    for normal in normals:
+        length = math.sqrt(sum(v * v for v in normal))
+        if length > 0:
+            for i in range(3):
+                normal[i] /= length
+        else:
+            normal[:] = [0.0, 0.0, 1.0]
+
+    # Export normals to COLLADA.
+    source = ET.SubElement(mesh, tag("source"),
+                           {"id": "terrain_normals"})
+
+    arr = ET.SubElement(source, tag("float_array"), {
+        "id": "terrain_normals_array",
+        "count": str(len(normals) * 3)
+    })
+
+    arr.text = " ".join(f"{v:.6f}" for n in normals for v in n)
+
+    accessor = ET.SubElement(
+        ET.SubElement(source, tag("technique_common")),
+        tag("accessor"),
+        {
+            "source": "#terrain_normals_array",
+            "count": str(len(normals)),
+            "stride": "3"
+        }
+    )
+
+    for axis in ("X", "Y", "Z"):
+        ET.SubElement(accessor, tag("param"),
+                      {"name": axis, "type": "float"})
+
+    # Keep COLLADA sources before the vertices element.
+    mesh.remove(source)
+    mesh.insert(list(mesh).index(vertices_node), source)
+
+    tris = ET.SubElement(mesh, tag("triangles"),
+                         {"count": str(len(triangles))})
+
+    ET.SubElement(tris, tag("input"), {
+        "semantic": "VERTEX",
+        "source": "#terrain_vertices",
+        "offset": "0"
+    })
+
+    ET.SubElement(tris, tag("input"), {
+        "semantic": "NORMAL",
+        "source": "#terrain_normals",
+        "offset": "1"
+    })
+
+    ET.SubElement(tris, tag("p")).text = " ".join(
+        f"{i} {i}" for tri in triangles for i in tri
+    )
     scene = ET.SubElement(root, tag("library_visual_scenes"))
     visual_scene = ET.SubElement(scene, tag("visual_scene"), {"id": "Scene", "name": "Scene"})
     node = ET.SubElement(visual_scene, tag("node"), {"id": "terrain_node", "name": "terrain"})
@@ -338,14 +407,6 @@ def build_world(cfg: dict, config_path: Path = CONFIG_PATH) -> None:
         f.write("\n")
     for poi in world.get("points_of_interest", []): add_poi(w, poi, world)
 
-    # Keep the camera and scene simple for WSL software rendering.
-    gui = ET.SubElement(w, "gui", {"fullscreen": "0"})
-    scene_plugin = ET.SubElement(gui, "plugin", {"filename": "MinimalScene", "name": "3D View"})
-    ET.SubElement(scene_plugin, "engine").text = "ogre2"
-    ET.SubElement(scene_plugin, "scene").text = "scene"
-    ET.SubElement(scene_plugin, "ambient_light").text = "0.65 0.65 0.65"
-    ET.SubElement(scene_plugin, "background_color").text = "0.72 0.78 0.84"
-    ET.SubElement(scene_plugin, "camera_pose").text = "-205 -205 220 0 0.55 0.78"
 
     WORLD_PATH.parent.mkdir(parents=True, exist_ok=True)
     ET.indent(sdf, space="  ")
