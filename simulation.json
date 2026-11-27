@@ -1,0 +1,273 @@
+{
+  "world": {
+    "name": "sar_search_area",
+    "size_m": 300.0,
+    "grid_cell_m": 10.0,
+    "mesh_vertices_per_axis": 61,
+    "terrain": {
+      "base_height_m": 0.0,
+      "undulation_amplitude_m": 0.22,
+      "ridge": {
+        "enabled": true,
+        "height_m": 5.0,
+        "centerline_y_m": 28.0,
+        "slope_per_x": 0.1,
+        "width_sigma_m": 13.0,
+        "length_sigma_x_m": 95.0
+      },
+      "river": {
+        "enabled": true,
+        "centerline_y_m": -55.0,
+        "width_m": 14.0,
+        "water_height_m": 0.22,
+        "bed_depth_m": 1.0
+      }
+    },
+    "takeoff_pad": {
+      "x": -118.0,
+      "y": -118.0,
+      "size_x_m": 14.0,
+      "size_y_m": 14.0
+    },
+    "obstacles": [
+      {
+        "id": "tree_01",
+        "type": "tree",
+        "x": -75.0,
+        "y": -5.0,
+        "height_m": 6.0,
+        "radius_m": 1.2
+      },
+      {
+        "id": "tree_02",
+        "type": "tree",
+        "x": -28.0,
+        "y": 82.0,
+        "height_m": 5.5,
+        "radius_m": 1.1
+      },
+      {
+        "id": "tree_03",
+        "type": "tree",
+        "x": 62.0,
+        "y": 5.0,
+        "height_m": 6.5,
+        "radius_m": 1.3
+      },
+      {
+        "id": "tree_04",
+        "type": "tree",
+        "x": 112.0,
+        "y": 96.0,
+        "height_m": 5.8,
+        "radius_m": 1.1
+      },
+      {
+        "id": "boulder_01",
+        "type": "boulder",
+        "x": -102.0,
+        "y": 54.0,
+        "height_m": 2.2,
+        "radius_m": 2.0
+      },
+      {
+        "id": "boulder_02",
+        "type": "boulder",
+        "x": 15.0,
+        "y": -105.0,
+        "height_m": 1.8,
+        "radius_m": 1.7
+      },
+      {
+        "id": "boulder_03",
+        "type": "boulder",
+        "x": 92.0,
+        "y": -18.0,
+        "height_m": 2.5,
+        "radius_m": 2.2
+      },
+      {
+        "id": "boulder_04",
+        "type": "boulder",
+        "x": 45.0,
+        "y": 112.0,
+        "height_m": 1.9,
+        "radius_m": 1.8
+      }
+    ],
+    "targets": {
+      "count": 2,
+      "detection_radius_m": 10.0,
+      "random_seed": 42,
+      "randomize_on_generation": false,
+      "positions": [
+        {
+          "id": "target_01",
+          "x": -42.0,
+          "y": 34.0
+        },
+        {
+          "id": "target_02",
+          "x": 78.0,
+          "y": 112.0
+        }
+      ]
+    },
+    "points_of_interest": [
+      {
+        "id": "poi_river_crossing",
+        "type": "river_crossing",
+        "x": -5.0,
+        "y": -55.0,
+        "incentive": 1.0,
+        "description": "Potential river crossing / corridor"
+      },
+      {
+        "id": "poi_ridge_view",
+        "type": "vantage_point",
+        "x": 35.0,
+        "y": 42.0,
+        "incentive": 1.5,
+        "description": "Elevated vantage point along the low ridge"
+      },
+      {
+        "id": "poi_north_plain",
+        "type": "search_area",
+        "x": 112.0,
+        "y": 125.0,
+        "incentive": 1.0,
+        "description": "Open northern search area"
+      },
+      {
+        "id": "poi_west_plain",
+        "type": "search_area",
+        "x": -112.0,
+        "y": 5.0,
+        "incentive": 1.0,
+        "description": "Open western search area"
+      },
+      {
+        "id": "poi_east_rock",
+        "type": "landmark",
+        "x": 105.0,
+        "y": -78.0,
+        "incentive": 0.8,
+        "description": "Eastern landmark near scattered rocks"
+      }
+    ]
+  },
+  "communication": {
+    "range_m": 80.0,
+    "packet_loss_probability": 0.05,
+    "delay_ms": 100,
+    "delay_jitter_ms": 0,
+    "line_of_sight_enabled": false,
+    "los_sample_step_m": 2.0,
+    "drone_radio_height_m": 12.0,
+    "random_seed": 7
+  },
+  "grid": {
+    "rows": 30,
+    "cols": 30,
+    "cell_size_m": 10.0,
+    "origin_x_m": -150.0,
+    "origin_y_m": -150.0,
+    "row_zero_is_south": true
+  },
+  "obstacle_cells": [
+    {
+      "row": 14,
+      "col": 7,
+      "obstacle_id": "tree_01"
+    },
+    {
+      "row": 23,
+      "col": 12,
+      "obstacle_id": "tree_02"
+    },
+    {
+      "row": 15,
+      "col": 21,
+      "obstacle_id": "tree_03"
+    },
+    {
+      "row": 24,
+      "col": 26,
+      "obstacle_id": "tree_04"
+    },
+    {
+      "row": 20,
+      "col": 4,
+      "obstacle_id": "boulder_01"
+    },
+    {
+      "row": 20,
+      "col": 5,
+      "obstacle_id": "boulder_01"
+    },
+    {
+      "row": 4,
+      "col": 16,
+      "obstacle_id": "boulder_02"
+    },
+    {
+      "row": 12,
+      "col": 24,
+      "obstacle_id": "boulder_03"
+    },
+    {
+      "row": 13,
+      "col": 23,
+      "obstacle_id": "boulder_03"
+    },
+    {
+      "row": 13,
+      "col": 24,
+      "obstacle_id": "boulder_03"
+    },
+    {
+      "row": 26,
+      "col": 19,
+      "obstacle_id": "boulder_04"
+    }
+  ],
+  "target_cells": [
+    {
+      "target_id": "target_01",
+      "row": 18,
+      "col": 10
+    },
+    {
+      "target_id": "target_02",
+      "row": 26,
+      "col": 22
+    }
+  ],
+  "poi_cells": [
+    {
+      "poi_id": "poi_river_crossing",
+      "row": 9,
+      "col": 14
+    },
+    {
+      "poi_id": "poi_ridge_view",
+      "row": 19,
+      "col": 18
+    },
+    {
+      "poi_id": "poi_north_plain",
+      "row": 27,
+      "col": 26
+    },
+    {
+      "poi_id": "poi_west_plain",
+      "row": 15,
+      "col": 3
+    },
+    {
+      "poi_id": "poi_east_rock",
+      "row": 7,
+      "col": 25
+    }
+  ]
+}

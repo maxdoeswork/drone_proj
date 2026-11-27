@@ -1,0 +1,120 @@
+# SAR Swarm Environment — Terrain + Communication (Phase 1)
+
+This package intentionally implements **only** the two requested foundations:
+
+1. A lightweight Gazebo Harmonic search-area world and its 30 × 30 logical grid.
+2. A standalone Python peer-to-peer communication bus with range gating, optional terrain line-of-sight, packet loss, delay, and event logging.
+
+It does **not** launch PX4, spawn drones, implement A*, maintain drone maps, detect targets from cameras, or simulate batteries/failures.
+
+## World contents
+
+- 300 m × 300 m terrain, represented by a generated COLLADA triangle mesh used for both visual and collision geometry.
+- 30 × 30 logical cells at 10 m per cell, with a visible grid overlay.
+- Mostly level plains, one low ridge (about 5 m maximum), and a shallow river corridor represented by a visual water surface over a depressed terrain bed.
+- Four tree obstacles and four boulders, all static.
+- One 14 m × 14 m takeoff pad.
+- Two person-sized static target markers by default (1–3 supported through configuration).
+- Five separate POI markers. POIs are landmarks / exploration-interest locations, **not** targets.
+
+## Requirements
+
+- Python 3.10+ (standard library only)
+- Gazebo Harmonic (`gz sim`)
+
+No `pip install` is required for the included scripts.
+
+## Generate / regenerate the world
+
+From this directory:
+
+```bash
+python3 scripts/generate_terrain.py
+```
+
+The command writes:
+
+- `worlds/swarm_world.sdf`
+- `worlds/meshes/terrain.dae`
+- `worlds/meshes/terrain_collision.dae`
+- `worlds/meshes/grid_overlay.dae`
+
+It also fills derived `grid`, `obstacle_cells`, `target_cells`, and `poi_cells` fields in `config/simulation.json`. The obstacle-cell list is derived by intersecting each obstacle's configured circular footprint with the 10 m grid cells.
+
+Run the world from this project directory:
+
+```bash
+GZ_SIM_RESOURCE_PATH="$PWD/worlds:$GZ_SIM_RESOURCE_PATH" gz sim worlds/swarm_world.sdf
+```
+
+If your shell does not have `GZ_SIM_RESOURCE_PATH` set, the command above still works because it appends an empty value. For a server-only check:
+
+```bash
+gz sim -s worlds/swarm_world.sdf
+```
+
+The world uses simple lighting and disables shadows. The terrain is a normal triangle mesh, not a Gazebo heightmap / Terra terrain object.
+
+## Configure targets
+
+Edit `world.targets.positions` in `config/simulation.json` to set exact coordinates. Keep `count` consistent with the number of entries and use 1–3 targets for the intended experiment.
+
+For seeded random placement:
+
+```bash
+python3 scripts/generate_terrain.py --randomize-targets --seed 123
+```
+
+This generates target locations away from the river, takeoff pad, and obstacle footprints, then writes the exact generated positions back to the JSON file so that the world and config remain reproducible. Re-run with the same seed and unchanged terrain configuration to reproduce the same positions.
+
+## Communication bus quick start
+
+The communication layer is independent of Gazebo / PX4. It accepts drone positions from whatever simulator adapter is added later.
+
+```python
+from scripts.communication_bus import CommunicationBus
+
+bus = CommunicationBus(event_log_path="data/communication_events.jsonl")
+bus.set_position("drone_1", (-40, 0, 15))
+bus.set_position("drone_2", (20, 0, 15))
+
+# Send a map delta at simulation time 0 ms.
+bus.send(
+    "drone_1",
+    {"kind": "map_delta", "visited_cells": [[2, 3], [2, 4]]},
+    sim_time_ms=0,
+)
+
+# Advance with simulation time; configured 100 ms delay means it is not due at 99 ms.
+received = bus.advance(100)
+print(received)
+```
+
+Or run the small demonstration:
+
+```bash
+python3 scripts/communication_bus.py --demo
+```
+
+### Position convention
+
+- `set_position(id, (x, y, z))`: all values are world-frame metres; `z` is the absolute world height of the radio antenna.
+- `set_position(id, (x, y))`: the bus estimates the antenna height as terrain height + `drone_radio_height_m` from the config.
+- Range is 3D Euclidean distance and is inclusive at the configured maximum (`distance <= range_m`).
+- A message is sent separately to each selected peer. The sender is never included as its own recipient.
+- A packet is queued after range / LOS checks and the packet-loss draw. `advance(sim_time_ms)` releases due messages.
+- The link is checked again at delivery time; if the drones have moved out of range (or become terrain-occluded), the in-flight message is dropped.
+
+## Tests
+
+From this directory:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The tests exercise the Python generator and communication logic. They do not replace opening the world in your local Gazebo Harmonic installation; rendering and mesh-collision behavior must be verified on the target WSL machine.
+
+## Scope boundary / next integration point
+
+The communication bus transports arbitrary JSON-serializable payloads. It does not decide what a map update means or merge maps. Later, each drone's own map implementation can serialize a map delta and pass it to `send`; the receiving drone can consume returned messages from `advance`. The proposal's target-proximity probability updates and A* planning belong in a later phase, not in this terrain / communications deliverable.

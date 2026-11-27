@@ -1,42 +1,637 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='utf-8'?>
 <sdf version="1.9">
-<world name="swarm_world">
-  <physics name="default" type="ignored">
-    <max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor>
-  </physics>
-  <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
-  <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
-  <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
-  <light type="directional" name="sun">
-    <pose>0 0 200 0 0 0</pose><direction>-0.5 0.3 -1</direction>
-    <diffuse>1 1 1 1</diffuse><cast_shadows>true</cast_shadows>
-  </light>
-
-  <include><uri>model://terrain</uri></include>
-
-  <model name="water"><static>true</static>
-    <pose>0 0 3.50 0 0 0</pose>
-    <link name="l"><visual name="v">
-      <geometry><box><size>1000 1000 0.1</size></box></geometry>
-      <material><ambient>0.1 0.3 0.6 1</ambient><diffuse>0.1 0.35 0.7 1</diffuse>
-        <transparency>0.45</transparency></material>
-    </visual></link>
-  </model>
-
-  <model name="tower"><static>true</static>
-    <pose>-30 0 31.45 0 0 0</pose>
-    <link name="l">
-      <visual name="v"><geometry><cylinder><radius>0.6</radius><length>30</length></cylinder></geometry>
-        <material><diffuse>0.8 0.1 0.1 1</diffuse></material></visual>
-      <collision name="c"><geometry><cylinder><radius>0.6</radius><length>30</length></cylinder></geometry></collision>
-    </link>
-  </model>
-
-  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
-    <name>drone_1</name><pose>-60 20 60 0 0 0</pose></include>
-  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
-    <name>drone_2</name><pose>100 0 90 0 0 0</pose></include>
-  <include><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV</uri>
-    <name>drone_3</name><pose>350 50 140 0 0 0</pose></include>
-</world>
+  <world name="sar_search_area">
+    <physics name="fast_physics" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands" />
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 180 0 0 0</pose>
+      <diffuse>0.85 0.85 0.82 1</diffuse>
+      <specular>0.05 0.05 0.05 1</specular>
+      <direction>-0.3 0.2 -1</direction>
+    </light>
+    <gravity>0 0 -9.8</gravity>
+    <model name="terrain">
+      <static>true</static>
+      <link name="terrain_link">
+        <visual name="terrain_visual">
+          <geometry>
+            <mesh>
+              <uri>meshes/terrain.dae</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.42 0.52 0.30 1</ambient>
+            <diffuse>0.42 0.52 0.30 1</diffuse>
+          </material>
+        </visual>
+        <visual name="10m_grid_overlay">
+          <geometry>
+            <mesh>
+              <uri>meshes/grid_overlay.dae</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>0.18 0.20 0.16 1</ambient>
+            <diffuse>0.18 0.20 0.16 1</diffuse>
+          </material>
+        </visual>
+        <collision name="terrain_collision">
+          <geometry>
+            <mesh>
+              <uri>meshes/terrain_collision.dae</uri>
+            </mesh>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="river_visual">
+      <static>true</static>
+      <link name="link">
+        <pose>0.000 -55.000 0.220 0 0 0</pose>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>300.0 14.0 0.035</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.12 0.38 0.62 0.72</ambient>
+            <diffuse>0.12 0.38 0.62 0.72</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="takeoff_pad">
+      <static>true</static>
+      <link name="link">
+        <pose>-118.000 -118.000 0.042 0 0 0</pose>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>14.0 14.0 0.24</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.24 0.27 0.29 1</ambient>
+            <diffuse>0.24 0.27 0.29 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>14.0 14.0 0.24</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="tree_01">
+      <static>true</static>
+      <link name="link">
+        <pose>-75.000 -5.000 0.511 0 0 0</pose>
+        <visual name="trunk">
+          <pose>0.000 0.000 2.040 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.264</radius>
+              <length>4.08</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.28 0.13 0.05 1</ambient>
+            <diffuse>0.28 0.13 0.05 1</diffuse>
+          </material>
+        </visual>
+        <visual name="canopy">
+          <pose>0.000 0.000 4.680 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.62</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.12 0.32 0.12 1</ambient>
+            <diffuse>0.12 0.32 0.12 1</diffuse>
+          </material>
+        </visual>
+        <collision name="trunk_collision">
+          <pose>0.000 0.000 2.040 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.264</radius>
+              <length>4.08</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="tree_02">
+      <static>true</static>
+      <link name="link">
+        <pose>-28.000 82.000 0.093 0 0 0</pose>
+        <visual name="trunk">
+          <pose>0.000 0.000 1.870 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.24200000000000002</radius>
+              <length>3.74</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.28 0.13 0.05 1</ambient>
+            <diffuse>0.28 0.13 0.05 1</diffuse>
+          </material>
+        </visual>
+        <visual name="canopy">
+          <pose>0.000 0.000 4.290 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.4850000000000003</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.12 0.32 0.12 1</ambient>
+            <diffuse>0.12 0.32 0.12 1</diffuse>
+          </material>
+        </visual>
+        <collision name="trunk_collision">
+          <pose>0.000 0.000 1.870 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.24200000000000002</radius>
+              <length>3.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="tree_03">
+      <static>true</static>
+      <link name="link">
+        <pose>62.000 5.000 0.393 0 0 0</pose>
+        <visual name="trunk">
+          <pose>0.000 0.000 2.210 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28600000000000003</radius>
+              <length>4.42</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.28 0.13 0.05 1</ambient>
+            <diffuse>0.28 0.13 0.05 1</diffuse>
+          </material>
+        </visual>
+        <visual name="canopy">
+          <pose>0.000 0.000 5.070 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.7550000000000001</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.12 0.32 0.12 1</ambient>
+            <diffuse>0.12 0.32 0.12 1</diffuse>
+          </material>
+        </visual>
+        <collision name="trunk_collision">
+          <pose>0.000 0.000 2.210 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28600000000000003</radius>
+              <length>4.42</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="tree_04">
+      <static>true</static>
+      <link name="link">
+        <pose>112.000 96.000 0.033 0 0 0</pose>
+        <visual name="trunk">
+          <pose>0.000 0.000 1.972 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.24200000000000002</radius>
+              <length>3.944</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.28 0.13 0.05 1</ambient>
+            <diffuse>0.28 0.13 0.05 1</diffuse>
+          </material>
+        </visual>
+        <visual name="canopy">
+          <pose>0.000 0.000 4.524 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.4850000000000003</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.12 0.32 0.12 1</ambient>
+            <diffuse>0.12 0.32 0.12 1</diffuse>
+          </material>
+        </visual>
+        <collision name="trunk_collision">
+          <pose>0.000 0.000 1.972 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.24200000000000002</radius>
+              <length>3.944</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="boulder_01">
+      <static>true</static>
+      <link name="link">
+        <pose>-102.000 54.000 0.034 0 0 0</pose>
+        <visual name="rock">
+          <pose>0.000 0.000 0.770 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>2.0</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.38 0.39 0.40 1</ambient>
+            <diffuse>0.38 0.39 0.40 1</diffuse>
+          </material>
+        </visual>
+        <collision name="rock_collision">
+          <pose>0.000 0.000 0.770 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>2.0</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="boulder_02">
+      <static>true</static>
+      <link name="link">
+        <pose>15.000 -105.000 0.005 0 0 0</pose>
+        <visual name="rock">
+          <pose>0.000 0.000 0.630 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.7</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.38 0.39 0.40 1</ambient>
+            <diffuse>0.38 0.39 0.40 1</diffuse>
+          </material>
+        </visual>
+        <collision name="rock_collision">
+          <pose>0.000 0.000 0.630 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.7</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="boulder_03">
+      <static>true</static>
+      <link name="link">
+        <pose>92.000 -18.000 -0.035 0 0 0</pose>
+        <visual name="rock">
+          <pose>0.000 0.000 0.875 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>2.2</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.38 0.39 0.40 1</ambient>
+            <diffuse>0.38 0.39 0.40 1</diffuse>
+          </material>
+        </visual>
+        <collision name="rock_collision">
+          <pose>0.000 0.000 0.875 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>2.2</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="boulder_04">
+      <static>true</static>
+      <link name="link">
+        <pose>45.000 112.000 -0.054 0 0 0</pose>
+        <visual name="rock">
+          <pose>0.000 0.000 0.665 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.8</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.38 0.39 0.40 1</ambient>
+            <diffuse>0.38 0.39 0.40 1</diffuse>
+          </material>
+        </visual>
+        <collision name="rock_collision">
+          <pose>0.000 0.000 0.665 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>1.8</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="target_01">
+      <static>true</static>
+      <link name="person_marker">
+        <visual name="torso">
+          <pose>0.000 0.000 0.920 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.19</radius>
+              <length>0.42</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.85 0.12 0.08 1</ambient>
+            <diffuse>0.85 0.12 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="head">
+          <pose>0.000 0.000 1.270 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.15</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.95 0.72 0.52 1</ambient>
+            <diffuse>0.95 0.72 0.52 1</diffuse>
+          </material>
+        </visual>
+        <visual name="left_leg">
+          <pose>-0.100 0.000 0.260 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.12</radius>
+              <length>0.52</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.12 0.16 0.22 1</ambient>
+            <diffuse>0.12 0.16 0.22 1</diffuse>
+          </material>
+        </visual>
+        <visual name="right_leg">
+          <pose>0.100 0.000 0.260 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.12</radius>
+              <length>0.52</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.12 0.16 0.22 1</ambient>
+            <diffuse>0.12 0.16 0.22 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>-42.000 34.000 3.272 0 0 0</pose>
+    </model>
+    <model name="target_02">
+      <static>true</static>
+      <link name="person_marker">
+        <visual name="torso">
+          <pose>0.000 0.000 0.920 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.19</radius>
+              <length>0.42</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.85 0.12 0.08 1</ambient>
+            <diffuse>0.85 0.12 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="head">
+          <pose>0.000 0.000 1.270 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.15</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.95 0.72 0.52 1</ambient>
+            <diffuse>0.95 0.72 0.52 1</diffuse>
+          </material>
+        </visual>
+        <visual name="left_leg">
+          <pose>-0.100 0.000 0.260 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.12</radius>
+              <length>0.52</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.12 0.16 0.22 1</ambient>
+            <diffuse>0.12 0.16 0.22 1</diffuse>
+          </material>
+        </visual>
+        <visual name="right_leg">
+          <pose>0.100 0.000 0.260 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.12</radius>
+              <length>0.52</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.12 0.16 0.22 1</ambient>
+            <diffuse>0.12 0.16 0.22 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>78.000 112.000 -0.092 0 0 0</pose>
+    </model>
+    <model name="poi_river_crossing">
+      <static>true</static>
+      <link name="marker">
+        <visual name="base">
+          <pose>0.000 0.000 0.450 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28</radius>
+              <length>0.9</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.95 0.62 0.08 1</ambient>
+            <diffuse>0.95 0.62 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="top">
+          <pose>0.000 0.000 1.050 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.22</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.98 0.85 0.18 1</ambient>
+            <diffuse>0.98 0.85 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>-5.000 -55.000 -0.970 0 0 0</pose>
+    </model>
+    <model name="poi_ridge_view">
+      <static>true</static>
+      <link name="marker">
+        <visual name="base">
+          <pose>0.000 0.000 0.450 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28</radius>
+              <length>0.9</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.95 0.62 0.08 1</ambient>
+            <diffuse>0.95 0.62 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="top">
+          <pose>0.000 0.000 1.050 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.22</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.98 0.85 0.18 1</ambient>
+            <diffuse>0.98 0.85 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>35.000 42.000 3.319 0 0 0</pose>
+    </model>
+    <model name="poi_north_plain">
+      <static>true</static>
+      <link name="marker">
+        <visual name="base">
+          <pose>0.000 0.000 0.450 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28</radius>
+              <length>0.9</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.95 0.62 0.08 1</ambient>
+            <diffuse>0.95 0.62 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="top">
+          <pose>0.000 0.000 1.050 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.22</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.98 0.85 0.18 1</ambient>
+            <diffuse>0.98 0.85 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>112.000 125.000 0.058 0 0 0</pose>
+    </model>
+    <model name="poi_west_plain">
+      <static>true</static>
+      <link name="marker">
+        <visual name="base">
+          <pose>0.000 0.000 0.450 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28</radius>
+              <length>0.9</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.95 0.62 0.08 1</ambient>
+            <diffuse>0.95 0.62 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="top">
+          <pose>0.000 0.000 1.050 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.22</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.98 0.85 0.18 1</ambient>
+            <diffuse>0.98 0.85 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>-112.000 5.000 1.706 0 0 0</pose>
+    </model>
+    <model name="poi_east_rock">
+      <static>true</static>
+      <link name="marker">
+        <visual name="base">
+          <pose>0.000 0.000 0.450 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.28</radius>
+              <length>0.9</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.95 0.62 0.08 1</ambient>
+            <diffuse>0.95 0.62 0.08 1</diffuse>
+          </material>
+        </visual>
+        <visual name="top">
+          <pose>0.000 0.000 1.050 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.22</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.98 0.85 0.18 1</ambient>
+            <diffuse>0.98 0.85 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <pose>105.000 -78.000 0.083 0 0 0</pose>
+    </model>
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.65 0.65 0.65</ambient_light>
+        <background_color>0.72 0.78 0.84</background_color>
+        <camera_pose>-205 -205 220 0 0.55 0.78</camera_pose>
+      </plugin>
+    </gui>
+  </world>
 </sdf>
