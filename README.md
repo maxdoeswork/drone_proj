@@ -118,3 +118,70 @@ The tests exercise the Python generator and communication logic. They do not rep
 ## Scope boundary / next integration point
 
 The communication bus transports arbitrary JSON-serializable payloads. It does not decide what a map update means or merge maps. Later, each drone's own map implementation can serialize a map delta and pass it to `send`; the receiving drone can consume returned messages from `advance`. The proposal's target-proximity probability updates and A* planning belong in a later phase, not in this terrain / communications deliverable.
+
+# Drone Instructions
+
+
+## Setup Virtual Environment
+There are a number of python packages that need to be installed for the drone to work.
+
+In the drone_proj directory, create a virtual environment 
+```bash
+sudo apt install python3-venv
+python3 -m venv .venv
+```
+
+Activate environment (must be done in directory that environment was created in):
+```bash
+source .venv/bin/activate
+```
+Install dependencies:
+```bash
+python -m pip install "numpy<2" scipy pillow
+python -m pip install "mavsdk<4"
+```
+
+Use
+```bash
+deactivate
+```
+to deactivate the virtual environment.
+## Install PX4 Autopilot
+
+PX4 is installed through cloning a github repository:
+
+```bash
+git clone https://github.com/PX4/PX4-Autopilot.git --recursive
+```
+
+Then install the necessary dependencies:
+
+cd ~/PX4-Autopilot
+bash ./Tools/setup/ubuntu.sh
+
+## Spawning Drones
+
+Before launching Gazebo, use the following command:
+```bash
+export GZ_SIM_RESOURCE_PATH="$PWD/worlds:$HOME/PX4-Autopilot/Tools/simulation/gz/models:$GZ_SIM_RESOURCE_PATH"
+```
+This command allows Gazebo to know where the path of the drone model is.
+
+Then, run Gazebo:
+```bash
+gz sim worlds/swarm_world.sdf
+```
+Alternatively, use this command if the first fails:
+```bash
+gz sim -r --render-engine ogre -v 4 worlds/swarm_world.sdf
+```
+This launches Gazebo with a different rendering engine.
+
+Next, go the the PX4 directory. To spawn in a drone, use the following command:
+```bash
+PX4_GZ_STANDALONE=1 PX4_GZ_WORLD=sar_search_area PX4_GZ_MODEL_POSE="-118,-118,0.6,0,0,0" make px4_sitl gz_x500
+```
+PX4_GZ_STANDALONE = 1 makes PX4 connect to an already open Gazebo simulation.
+PX4_GZ_WORLD specifies the Gazebo world.
+PX4_GZ_MODEL_POSE tells the drone where to spawn.
+gz_x500 is the drone model.

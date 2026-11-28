@@ -1,0 +1,9 @@
+empy==4.2.1
+grpcio==1.85.1
+kconfiglib==14.1.0
+mavsdk==3.17.4
+numpy==1.26.4
+pillow==13.0.0
+protobuf==7.36.2
+scipy==1.17.1
+typing_extensions==4.16.0

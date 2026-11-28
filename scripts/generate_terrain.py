@@ -347,9 +347,15 @@ def build_world(cfg: dict, config_path: Path = CONFIG_PATH) -> None:
     physics = ET.SubElement(w, "physics", {"name": "fast_physics", "type": "ignored"})
     ET.SubElement(physics, "max_step_size").text = "0.004"
     ET.SubElement(physics, "real_time_factor").text = "1.0"
-    for filename, name in [("gz-sim-physics-system", "gz::sim::systems::Physics"),
-                           ("gz-sim-user-commands-system", "gz::sim::systems::UserCommands"),
-                           ("gz-sim-scene-broadcaster-system", "gz::sim::systems::SceneBroadcaster")]:
+    for filename, name in [
+        ("gz-sim-physics-system", "gz::sim::systems::Physics"),
+        ("gz-sim-user-commands-system", "gz::sim::systems::UserCommands"),
+        ("gz-sim-scene-broadcaster-system", "gz::sim::systems::SceneBroadcaster"),
+        ("gz-sim-imu-system", "gz::sim::systems::Imu"),
+        ("gz-sim-air-pressure-system", "gz::sim::systems::AirPressure"),
+        ("gz-sim-magnetometer-system", "gz::sim::systems::Magnetometer"),
+        ("gz-sim-navsat-system", "gz::sim::systems::NavSat")
+    ]:
         ET.SubElement(w, "plugin", {"filename": filename, "name": name})
     light = ET.SubElement(w, "light", {"type": "directional", "name": "sun"})
     ET.SubElement(light, "cast_shadows").text = "false"
@@ -358,6 +364,13 @@ def build_world(cfg: dict, config_path: Path = CONFIG_PATH) -> None:
     ET.SubElement(light, "specular").text = "0.05 0.05 0.05 1"
     ET.SubElement(light, "direction").text = "-0.3 0.2 -1"
     ET.SubElement(w, "gravity").text = "0 0 -9.8"
+    spherical = ET.SubElement(w, "spherical_coordinates")
+    ET.SubElement(spherical, "surface_model").text = "EARTH_WGS84"
+    ET.SubElement(spherical, "world_frame_orientation").text = "ENU"
+    ET.SubElement(spherical, "latitude_deg").text = "47.397742"
+    ET.SubElement(spherical, "longitude_deg").text = "8.545594"
+    ET.SubElement(spherical, "elevation").text = "0"
+    ET.SubElement(spherical, "heading_deg").text = "0"
 
     terrain_model = ET.SubElement(w, "model", {"name": "terrain"})
     ET.SubElement(terrain_model, "static").text = "true"
