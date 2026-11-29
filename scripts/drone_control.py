@@ -31,11 +31,11 @@ async def move_drone(drone, north, east, down):
             break
 
 async def go_to_cell(drone, drone_map, row, col, alt):
-    x, y = drone_map.grid_to_world(row, col)
+    x, y = drone_map.convert_cell_to_coordinates(row, col)
 
     north, east = calculate_ned_displacement(x, y)
 
-    await move_drone(drone, north, east, -altitude) 
+    await move_drone(drone, north, east, -alt) 
 
 async def run():
     #connecting
@@ -74,10 +74,11 @@ async def run():
 
     await drone.offboard.set_position_ned(PositionNedYaw(start_pos.north_m, start_pos.east_m, start_pos.down_m, 0.0))
     await drone.offboard.start()
-    await move_drone(drone, start_pos.north_m + 10, start_pos.east_m, start_pos.down_m)
-    await move_drone(drone, start_pos.north_m + 10, start_pos.east_m + 10, start_pos.down_m)
-    await move_drone(drone, start_pos.north_m , start_pos.east_m + 10, start_pos.down_m)
-    await move_drone(drone, start_pos.north_m, start_pos.east_m, start_pos.down_m)
+
+    await go_to_cell(drone, drone_map, 3, 4, 5.0)
+    await go_to_cell(drone, drone_map, 4, 4, 5.0)
+    await go_to_cell(drone, drone_map, 4, 3, 5.0)
+    await go_to_cell(drone, drone_map, 3, 3, 5.0)
 
     await drone.offboard.stop()
     await drone.action.land()

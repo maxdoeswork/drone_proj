@@ -3,6 +3,9 @@ import numpy as np
 import heapq 
 import math
 
+CARDINAL_COST = 70
+DIAGONAL_COST = 99
+
 class DroneMap:
     def __init__(self, rows, columns):
         self.rows = rows
@@ -25,7 +28,7 @@ class DroneMap:
         self.terrain_map = np.zeros((self.rows, self.columns))
         self.visitation_map = np.zeros((self.rows, self.columns))
 
-        for obstacle in config["obstacle_cells"]:
+        for obstacle in contents["obstacle_cells"]:
             row = obstacle["row"]
             col = obstacle["col"]
 
@@ -49,7 +52,113 @@ class DroneMap:
 
         return row, col
 
+    def visitable_cell(self, row, col):
+        # out of bounds
+        if (row < 0 or row >= self.rows) or (col < 0 or col >= self.columns):
+            return False
+
+        # obstacle
+        if self.terrain_map[row, col] == 1:
+            return False
+
+        return True
+
+    def get_valid_neighbors(self, row, col):
+        directions = [
+            (1, -1), (1, 0), (1, 1),
+            (0, -1), (0, 1),
+            (-1, -1), (-1, 0), (-1, 1)
+        ]
+
+        neighbors = []
+
+        for row_val, col_val in directions:
+            new_row = row + row_val
+            new_col = col + col_val
+
+            if self.visitable_cell(new_row, new_col):
+                if row_val != 0 and col_val != 0:
+                    cost = DIAGONAL_COST
+                else:
+                    cost = CARDINAL_COST
+
+                neighbors.append(((new_row, new_col), cost))
+
+        return neighbors
+
+    def heuristic(self, start, end):
+        row_diff = abs(start[0] - end[0])
+        col_diff = abs(start[1] - end[1])
+
+        diagonal_cost = DIAGONAL_COST - CARDINAL_COST
+
+        # whichever direction has less moves is the one we move diagonally for
+        # ex. if 2 rows away and 5 columns away, row movement can be done through diagonal movement
+        #   so that column movement can be done simultaneously
+        if row_diff > col_diff:
+            return CARDINAL_COST * row_diff + diagonal_cost * col_diff
+        else:
+            return CARDINAL_COST * col_diff + diagonal_cost * row_diff
+
     #takes in 2 tuples representing coordinates
     #use octile distance formula (8 way grid movement) for heuristic
     def a_star(self, start_coords, end_coords):
-        return -1
+        open_list = []                  # stores discovered unexplored nodes
+        closed_set = set()              # stores explored nodes
+        node_predecessors = {}          # dict of (coord: coord with cheapest path)
+        g_score = {start_coords: 0}     # dict of (coords: cost from start to coords)
+
+        h = self.heuristic(start_coords, end_coords)
+        heapq.heappush(open_list, (h, 0, start_coords))
+
+        while len(open_list) > 0:
+            # choose coords with smallest f-value (estimated path cost)
+            _, _, curr = heapq.heappop(open_list)
+
+            # skip cell if already explored
+            if curr in closed_set:
+                continue
+            # if cell is end goal, reconstruct path
+            if curr == end_coords:
+                path = [curr]
+
+                while curr in node_predecessors:
+                    curr = node_predecessors[curr]
+                    path.append(curr)
+
+                path.reverse()
+                return path
+
+            # cell is now considered explored
+            closed_set.add(curr)
+
+            # iterate through neighbor cells
+            for neighbor, cost in self.get_valid_neighbors(curr[0], curr[1]):
+                if neighbor in closed_set:
+                    continue
+                
+                # get cost to travel to neighbor from start
+                tentative_g = g_score[curr] + cost
+
+                # if new path to neighbor cell is cheaper than existing one, update variables
+                if tentative_g < g_score.get(neighbor, float("inf")):
+                    node_predecessors[neighbor] = curr      # current node becomes predecessor of neighbor
+                    g_score[neighbor] = tentative_g         # path cost updated
+
+                    h = self.heuristic(neighbor, end_coords)
+                    f = tentative_g + h
+
+                    # add neighbor to unexplored cells priority queue based on f-value
+                    # negative g-value prioritize larger g-values when f-values equal
+                    heapq.heappush(open_list, (f, -tentative_g, neighbor))
+
+        return None
+
+
+
+# if __name__ == "__main__":
+#     drone_map = DroneMap(30, 30)
+#     drone_map.set_map("config/simulation.json")
+
+#     path = drone_map.a_star((14, 5), (14, 9))
+#     print(path)
