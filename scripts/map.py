@@ -12,7 +12,8 @@ class DroneMap:
         self.columns = columns
         self.terrain_map = np.zeros((rows, columns))
         self.visitation_map = np.zeros((rows, columns))
-
+    
+    # initialize visitation and terrain map
     def set_map(self, json_file):
         with open(json_file, "r") as f:
             contents = json.load(f)
@@ -52,6 +53,7 @@ class DroneMap:
 
         return row, col
 
+    # checks if cell is available to visit
     def visitable_cell(self, row, col):
         # out of bounds
         if (row < 0 or row >= self.rows) or (col < 0 or col >= self.columns):
@@ -63,6 +65,8 @@ class DroneMap:
 
         return True
 
+    # gives a list of neighboring cells that drone can move to
+    # used for a*
     def get_valid_neighbors(self, row, col):
         directions = [
             (1, -1), (1, 0), (1, 1),
@@ -86,6 +90,7 @@ class DroneMap:
 
         return neighbors
 
+    # returns value of heuristic for a*
     def heuristic(self, start, end):
         row_diff = abs(start[0] - end[0])
         col_diff = abs(start[1] - end[1])
@@ -154,10 +159,11 @@ class DroneMap:
 
         return 
         
-
+    # check if cell is visited
     def is_visited(self, row, col):
         return self.visitation_map[row, col] == 1
 
+    # mark cell as visited on visitation map
     def mark_visited(self, row, col):
         if self.visitable_cell(row, col):
             self.visitation_map[row, col] = 1

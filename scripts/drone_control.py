@@ -5,9 +5,15 @@ from mavsdk.offboard import PositionNedYaw, VelocityNedYaw
 from mavsdk.offboard import OffboardError
 from mavsdk.telemetry import LandedState
 from map import DroneMap
+import sys
 
-SPAWN_X = -118.0
-SPAWN_Y = -118.0
+DRONE_ID = int(sys.argv[1])
+
+# same formula used in spawn script
+SPAWN_X = -118.0 + (DRONE_ID % 2) * 5
+SPAWN_Y = -118.0 + (DRONE_ID // 2) * 5
+
+UDP_PORT = 14540 + DRONE_ID
 
 # take coordinates and calculate NED to use for movement
 def calculate_ned_displacement(x, y):
@@ -15,13 +21,16 @@ def calculate_ned_displacement(x, y):
     east = x - SPAWN_X
 
     return north, east
-    
+
+# take NED and convert to coordinates
+# used to get drone's current cell and to update visitation map cells
 def convert_ned_to_coordinates(north, east):
     x = east + SPAWN_X
     y = north + SPAWN_Y
 
     return x, y
 
+# get cell that drone is currently located in
 async def get_cell(drone, drone_map):
     async for telemetry in drone.telemetry.position_velocity_ned():
         position = telemetry.position
@@ -29,6 +38,7 @@ async def get_cell(drone, drone_map):
 
         return drone_map.convert_coordinates_to_cell(x, y)
 
+# move drone using NED coordinates
 async def move_drone(drone, drone_map, north, east, down, tolerance=0.5):
     await drone.offboard.set_position_ned(PositionNedYaw(north, east, down, 0.0))
 
@@ -53,6 +63,7 @@ async def move_drone(drone, drone_map, north, east, down, tolerance=0.5):
         if distance < tolerance:
             break
 
+# go to cell represented by (row, col)
 async def go_to_cell(drone, drone_map, row, col, alt, tolerance=0.5):
     x, y = drone_map.convert_cell_to_coordinates(row, col)
 
@@ -60,6 +71,7 @@ async def go_to_cell(drone, drone_map, row, col, alt, tolerance=0.5):
 
     await move_drone(drone, drone_map, north, east, -alt, tolerance)
 
+# use a* to follow a path of cells
 async def follow_astar_path(drone, drone_map, path, alt):
     for i, (row, col) in enumerate(path):
 
@@ -69,9 +81,28 @@ async def follow_astar_path(drone, drone_map, path, alt):
             tolerance = 2.0
 
         await go_to_cell(drone, drone_map, row, col, alt, tolerance)
-        print(f"Reached cell ({row}, {col})")
+        print(f"Drone {DRONE_ID} reached cell ({row}, {col})")
 
+# use a* to navigate to dest
+async def astar_to_destination(drone, drone_map, dest, alt):
+    start = await get_cell(drone, drone_map)
+
+    print(f"Drone {DRONE_ID} current cell:", start)
+    path = drone_map.a_star(start, dest)
+
+    if path is not None:
+        print(f"Drone {DRONE_ID} Path:", path)
+        await follow_astar_path(drone, drone_map, path, 5.0)
+        print_visitation_map(drone_map)
+    else:
+        print("Drone {DRONE_ID} pathfinding failed")
+        return False
+
+    return True
+
+# print out visitation_map
 def print_visitation_map(drone_map):
+    print(f"Drone {DRONE_ID} Visitation Map:\n")
     for row in reversed(range(drone_map.rows)):
         for col in range(drone_map.columns):
             if drone_map.terrain_map[row, col] == 1:
@@ -85,16 +116,17 @@ def print_visitation_map(drone_map):
 async def run():
     #connecting
     drone = System()
-    await drone.connect(system_address="udpin://0.0.0.0:14540")
+    udp_address = f"udpin://0.0.0.0:{UDP_PORT}"
+    await drone.connect(system_address = udp_address)
 
     async for state in drone.core.connection_state():
         if state.is_connected:
-            print(f"Drone connected")
+            print(f"Drone {DRONE_ID} connected")
             break
 
     async for health in drone.telemetry.health():
         if health.is_global_position_ok and health.is_home_position_ok:
-            print("Health OK")
+            print(f"Drone {DRONE_ID} Health OK")
             break
 
 
@@ -120,18 +152,12 @@ async def run():
     await drone.offboard.set_position_ned(PositionNedYaw(start_pos.north_m, start_pos.east_m, start_pos.down_m, 0.0))
     await drone.offboard.start()
 
-    start = await get_cell(drone, drone_map)
-    end = (20, 6)
+    #testing here
+    dest = (3, 8)
+    if DRONE_ID == 0:
+        dest = (8, 3)
 
-    print("Current cell:", start)
-    path = drone_map.a_star(start, end)
-
-    if path is not None:
-        print("Path:", path)
-        await follow_astar_path(drone, drone_map, path, 5.0)
-        print_visitation_map(drone_map)
-    else:
-        print("Pathfinding failed")
+    await astar_to_destination(drone, drone_map, dest, 5.0)
 
     await drone.offboard.stop()
     await drone.action.land()

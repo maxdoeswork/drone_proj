@@ -177,7 +177,7 @@ gz sim -r --render-engine ogre -v 4 worlds/swarm_world.sdf
 ```
 This launches Gazebo with a different rendering engine.
 
-Next, go the the PX4 directory. To spawn in a drone, use the following command:
+Next, go the the PX4 directory. To spawn in a single drone, use the following command:
 ```bash
 PX4_GZ_STANDALONE=1 PX4_GZ_WORLD=sar_search_area PX4_GZ_MODEL_POSE="-118,-118,0.6,0,0,0" make px4_sitl gz_x500
 ```
@@ -185,3 +185,27 @@ PX4_GZ_STANDALONE = 1 makes PX4 connect to an already open Gazebo simulation.
 PX4_GZ_WORLD specifies the Gazebo world.
 PX4_GZ_MODEL_POSE tells the drone where to spawn.
 gz_x500 is the drone model.
+
+## Spawning in Multiple Drones
+
+In order to spawn in multiple drones, utilize the shell script file spawn_drones.sh in the scripts/ folder of the project.
+```bash
+bash scripts/spawn_drones.sh <num_drones>
+```
+Assuming all the prior setup up to launching Gazebo is done, the script should spawn in <num_drones> drones. To stop the PX4 processes, simply use Ctrl+C, or use the following command in a separate terminal:
+```bash
+pkill -x px4
+```
+
+# Drone Controller
+The code that controls the drone is located at scripts/drone_control,py. In order to run it, simply use the command:
+```bash
+python3 scripts/drone_control.py <drone_id>
+```
+For a single spawned in drone, the drone_id will be 0, so use <drone_id> = 0.
+
+For multiple spawned in drones, instead use the shell script file scripts/control_drones.sh.
+```bash
+bash scripts/control_drones.sh <num_drones>
+```
+However many drones were spawned in using the spawn_drones.sh script should be used as <num_drones>. The script will automatically launch python processes with drone_ids that correspond to each drone.
