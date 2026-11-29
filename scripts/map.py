@@ -152,7 +152,15 @@ class DroneMap:
                     # negative g-value prioritize larger g-values when f-values equal
                     heapq.heappush(open_list, (f, -tentative_g, neighbor))
 
-        return None
+        return 
+        
+
+    def is_visited(self, row, col):
+        return self.visitation_map[row, col] == 1
+
+    def mark_visited(self, row, col):
+        if self.visitable_cell(row, col):
+            self.visitation_map[row, col] = 1
 
 
 
