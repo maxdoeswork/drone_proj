@@ -159,6 +159,14 @@ Then install the necessary dependencies:
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
 
+## Set Up Communication Bus
+We chose to simulate communication through the creation of a communication bus that would take care of sending and receiving messages between drones. It also allows us to change parameters such as message loss and communication range. To start up communication, run the command:
+```bash
+python3 scripts/communication_bus.py --run
+```
+Run this before spawning in drones.
+
+
 ## Spawning Drones
 
 Before launching Gazebo, use the following command:
@@ -177,17 +185,19 @@ gz sim -r --render-engine ogre -v 4 worlds/swarm_world.sdf
 ```
 This launches Gazebo with a different rendering engine.
 
-Next, go the the PX4 directory. To spawn in a single drone, use the following command:
+Next, go the the PX4 directory. To spawn in a single drone (for spawning multiple drones, skip to next section), use the following command :
 ```bash
 PX4_GZ_STANDALONE=1 PX4_GZ_WORLD=sar_search_area PX4_GZ_MODEL_POSE="-118,-118,0.6,0,0,0" make px4_sitl gz_x500
 ```
 PX4_GZ_STANDALONE = 1 makes PX4 connect to an already open Gazebo simulation.
+
 PX4_GZ_WORLD specifies the Gazebo world.
+
 PX4_GZ_MODEL_POSE tells the drone where to spawn.
+
 gz_x500 is the drone model.
 
 ## Spawning in Multiple Drones
-
 In order to spawn in multiple drones, utilize the shell script file spawn_drones.sh in the scripts/ folder of the project.
 ```bash
 bash scripts/spawn_drones.sh <num_drones>
@@ -209,3 +219,5 @@ For multiple spawned in drones, instead use the shell script file scripts/contro
 bash scripts/control_drones.sh <num_drones>
 ```
 However many drones were spawned in using the spawn_drones.sh script should be used as <num_drones>. The script will automatically launch python processes with drone_ids that correspond to each drone.
+
+Currently, the path that the drones is hardcoded and can only support 2 drones.
