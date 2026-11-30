@@ -282,5 +282,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.demo: demo()
-    elif args.server: start_communication()
+    elif args.run: start_communication()
     else: print("Import CommunicationBus from scripts.communication_bus; use --demo for a quick test or --run to start communication between drones.")

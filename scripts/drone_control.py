@@ -135,12 +135,17 @@ def print_visitation_map(drone_map):
         print()
 
 # the following is for p2p communication
-def recv_msg(sock, stop_event):
+def recv_msg(sock, stop_event, drone_map):
     while not stop_event.is_set():
         try:
             data, addr = sock.recvfrom(65535)
             message = json.loads(data.decode())
-            print(f"Drone {DRONE_ID} received: {message}")
+
+            visited_cells = message["payload"]["visited_cells"]
+            with drone_map_lock:
+                drone_map.merge_visitation_map(visited_cells)
+
+            print(f"Drone {DRONE_ID} received: {message["payload"]["visited_cells"]}")
         except socket.timeout:
             pass
 
@@ -174,7 +179,7 @@ async def run():
     sock.settimeout(0.1)
 
     # connecting
-    drone = System()
+    drone = System(port=50051 + DRONE_ID)
     udp_address = f"udpin://0.0.0.0:{UDP_PORT}"
     await drone.connect(system_address = udp_address)
 
@@ -193,8 +198,8 @@ async def run():
 
     stop_event = threading.Event()
 
-    send_thread = threading.Thread(target = send_msg,args = (sock, stop_event, drone_map))
-    rcv_thread = threading.Thread(target = recv_msg,args = (sock, stop_event))
+    send_thread = threading.Thread(target = send_msg,args = (sock, stop_event, drone_map), daemon = True)
+    rcv_thread = threading.Thread(target = recv_msg,args = (sock, stop_event, drone_map), daemon = True)
 
     send_thread.start()
     rcv_thread.start()
@@ -222,7 +227,14 @@ async def run():
     dest = (3, 8)
     if DRONE_ID == 0:
         dest = (8, 3)
+    await astar_to_destination(drone, drone_map, dest, 5.0)
+    
+    dest = (8, 8)
+    await astar_to_destination(drone, drone_map, dest, 5.0)
 
+    dest = (11, 8)
+    if DRONE_ID == 0:
+        dest = (8, 11)
     await astar_to_destination(drone, drone_map, dest, 5.0)
 
     await drone.offboard.stop()
