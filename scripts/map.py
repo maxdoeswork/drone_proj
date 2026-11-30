@@ -159,14 +159,22 @@ class DroneMap:
 
         return 
         
-    # check if cell is visited
-    def is_visited(self, row, col):
-        return self.visitation_map[row, col] == 1
+    # dfor communicating
+    def get_visited_cells(self):
+        visited_cells = []
 
-    # mark cell as visited on visitation map
-    def mark_visited(self, row, col):
-        if self.visitable_cell(row, col):
-            self.visitation_map[row, col] = 1
+        for row in range(self.rows):
+            for col in range(self.columns):
+                if self.visitation_map[row, col] == 1:
+                    visited_cells.append([row, col])
+
+        return visited_cells
+
+    # merge visitation_map in arguments with own
+    def merge_visitation_map(self, visited_cells):
+        for row, col in visited_cells:
+            if self.visitable_cell(row, col):
+                self.visitation_map[row, col] = 1
 
 
 

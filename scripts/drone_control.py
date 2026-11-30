@@ -6,6 +6,11 @@ from mavsdk.offboard import OffboardError
 from mavsdk.telemetry import LandedState
 from map import DroneMap
 import sys
+import socket
+import json
+import threading
+import time
+
 
 DRONE_ID = int(sys.argv[1])
 
@@ -14,6 +19,11 @@ SPAWN_X = -118.0 + (DRONE_ID % 2) * 5
 SPAWN_Y = -118.0 + (DRONE_ID // 2) * 5
 
 UDP_PORT = 14540 + DRONE_ID
+BUS_SOCK = ("127.0.0.1", 15000)
+
+drone_position = (SPAWN_X, SPAWN_Y, 0.6)
+drone_position_lock = threading.Lock()
+drone_map_lock = threading.Lock()
 
 # take coordinates and calculate NED to use for movement
 def calculate_ned_displacement(x, y):
@@ -40,6 +50,8 @@ async def get_cell(drone, drone_map):
 
 # move drone using NED coordinates
 async def move_drone(drone, drone_map, north, east, down, tolerance=0.5):
+    global drone_position
+
     await drone.offboard.set_position_ned(PositionNedYaw(north, east, down, 0.0))
 
     async for telemetry in drone.telemetry.position_velocity_ned():
@@ -53,10 +65,16 @@ async def move_drone(drone, drone_map, north, east, down, tolerance=0.5):
             position.east_m
         )
 
+        # set current_position var for communication
+        z = 0.6 - position.down_m
+        with drone_position_lock:
+            drone_position = (x, y, z)
+
         row, col = drone_map.convert_coordinates_to_cell(x, y)
 
         # update visitation map
-        drone_map.mark_visited(row, col)
+        with drone_map_lock:
+            drone_map.mark_visited(row, col)
 
         distance = math.sqrt(dx * dx + dy * dy + dz * dz)
 
@@ -92,10 +110,10 @@ async def astar_to_destination(drone, drone_map, dest, alt):
 
     if path is not None:
         print(f"Drone {DRONE_ID} Path:", path)
-        await follow_astar_path(drone, drone_map, path, 5.0)
+        await follow_astar_path(drone, drone_map, path, alt)
         print_visitation_map(drone_map)
     else:
-        print("Drone {DRONE_ID} pathfinding failed")
+        print(f"Drone {DRONE_ID} pathfinding failed")
         return False
 
     return True
@@ -103,6 +121,9 @@ async def astar_to_destination(drone, drone_map, dest, alt):
 # print out visitation_map
 def print_visitation_map(drone_map):
     print(f"Drone {DRONE_ID} Visitation Map:\n")
+    print("X = Obstacle\n")
+    print("1 = Visited\n")
+    print("- = Not Visited\n")
     for row in reversed(range(drone_map.rows)):
         for col in range(drone_map.columns):
             if drone_map.terrain_map[row, col] == 1:
@@ -110,11 +131,49 @@ def print_visitation_map(drone_map):
             elif drone_map.is_visited(row, col):
                 print("1", end=" ")
             else:
-                print("0", end=" ")
+                print("-", end=" ")
         print()
 
+# the following is for p2p communication
+def recv_msg(sock, stop_event):
+    while not stop_event.is_set():
+        try:
+            data, addr = sock.recvfrom(65535)
+            message = json.loads(data.decode())
+            print(f"Drone {DRONE_ID} received: {message}")
+        except socket.timeout:
+            pass
+
+def send_bus_data(sock, drone_map, x, y, z):
+    visited_cells = []
+    with drone_map_lock:
+        visited_cells = drone_map.get_visited_cells()
+
+    msg = {
+        "drone_id": str(DRONE_ID),
+        "position": [x, y, z],
+        "map_data": {
+            "visited_cells": visited_cells
+        }
+    }
+
+    sock.sendto(json.dumps(msg).encode(), BUS_SOCK)
+
+def send_msg(sock, stop_event, drone_map):
+    while not stop_event.is_set():
+        with drone_position_lock:
+            x, y, z = drone_position
+        send_bus_data(sock, drone_map, x, y, z)
+        time.sleep(0.25)
+
+
 async def run():
-    #connecting
+    # create socket for communicating
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.settimeout(0.1)
+
+    # connecting
     drone = System()
     udp_address = f"udpin://0.0.0.0:{UDP_PORT}"
     await drone.connect(system_address = udp_address)
@@ -129,9 +188,16 @@ async def run():
             print(f"Drone {DRONE_ID} Health OK")
             break
 
-
     drone_map = DroneMap(30, 30)
     drone_map.set_map("config/simulation.json")
+
+    stop_event = threading.Event()
+
+    send_thread = threading.Thread(target = send_msg,args = (sock, stop_event, drone_map))
+    rcv_thread = threading.Thread(target = recv_msg,args = (sock, stop_event))
+
+    send_thread.start()
+    rcv_thread.start()
 
     #setup for takefof
     await drone.action.set_takeoff_altitude(5.0)
@@ -161,6 +227,12 @@ async def run():
 
     await drone.offboard.stop()
     await drone.action.land()
+
+    stop_event.set()
+    send_thread.join()
+    rcv_thread.join()
+
+    sock.close()
 
 
 # "main"

@@ -15,6 +15,9 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Iterable
 
+import socket
+import time
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "simulation.json"
 
@@ -222,6 +225,43 @@ class CommunicationBus:
                 "event_counts": counts, "pending_messages": self.pending_count,
                 "delivered_messages": len(self.delivered)}
 
+def start_communication():
+    bus = CommunicationBus()
+
+    # setting up socket for communication
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 15000))
+    server.settimeout(0.01)
+
+    # keep track of drone socket addrs
+    drone_sockets = {}
+    # to measure time for advance()
+    start_time = time.monotonic()
+
+    while True:
+        try:
+            # try to receive positions from drones, update if necessary
+            data, addr = server.recvfrom(65535)
+            msg = json.loads(data.decode())
+            drone_id = str(msg["drone_id"])
+            drone_sockets[drone_id] = addr
+
+            # update position of drones if msg received
+            bus.set_position(drone_id, msg["position"])
+
+            sim_time_ms = (time.monotonic() - start_time) * 1000
+            # queue messages (map data) for applicable drones
+            bus.send(drone_id, msg["map_data"], sim_time_ms = sim_time_ms)
+        except socket.timeout:
+            pass
+
+        # deliver the messages that have been waiting in the queue for long enough
+        # (simulate transmissio ndelay)
+        sim_time_ms = (time.monotonic() - start_time) * 1000
+        for msg in bus.advance(sim_time_ms):
+            if msg["recipient"] in drone_sockets:
+                server.sendto(json.dumps(msg).encode(), drone_sockets[msg["recipient"]])
+
 
 def demo():
     bus = CommunicationBus(event_log_path=ROOT / "data" / "communication_events.jsonl")
@@ -238,6 +278,9 @@ def demo():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="Run a small deterministic API demo")
+    parser.add_argument("--run", action="store_true", help="Run communication bus for drones")
     args = parser.parse_args()
+
     if args.demo: demo()
-    else: print("Import CommunicationBus from scripts.communication_bus; use --demo for a quick test.")
+    elif args.server: start_communication()
+    else: print("Import CommunicationBus from scripts.communication_bus; use --demo for a quick test or --run to start communication between drones.")
