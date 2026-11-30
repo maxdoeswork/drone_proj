@@ -1,4 +1,5 @@
-# SAR Swarm Environment — Terrain + Communication (Phase 1)
+# SAR Swarm Environment — Terrain + Communication 
+<!--(Phase 1)
 
 This package intentionally implements **only** the two requested foundations:
 
@@ -6,6 +7,71 @@ This package intentionally implements **only** the two requested foundations:
 2. A standalone Python peer-to-peer communication bus with range gating, optional terrain line-of-sight, packet loss, delay, and event logging.
 
 It does **not** launch PX4, spawn drones, implement A*, maintain drone maps, detect targets from cameras, or simulate batteries/failures.
+-->
+
+# TLDR Steps:
+Detailed Instructions are in "Detailed Instructions" section.
+## Requirements
+- Python 3.10+ (standard library only)
+- Gazebo Harmonic (`gz sim`)
+## Setup
+From project directory:
+```bash
+python3 scripts/generate_terrain.py
+```
+
+In the drone_proj directory, create a virtual environment 
+```bash
+sudo apt install python3-venv
+python3 -m venv .venv
+```
+
+Activate environment (must be done in directory that environment was created in):
+```bash
+source .venv/bin/activate
+```
+Install dependencies:
+```bash
+python -m pip install "numpy<2" scipy pillow
+python -m pip install "mavsdk<4"
+```
+Activate environment:
+```bash
+source .venv/bin/activate
+```
+Install dependencies:
+```bash
+python -m pip install "numpy<2" scipy pillow
+python -m pip install "mavsdk<4"
+```
+Create the Gazebo terrain.
+```bash
+gz sim -s worlds/swarm_world.sdf
+```
+
+## Running Simulation
+Set Gazebo paths.
+```bash
+export GZ_SIM_RESOURCE_PATH="$PWD/worlds:$HOME/PX4-Autopilot/Tools/simulation/gz/models:$GZ_SIM_RESOURCE_PATH"
+```
+Launch Gazebo in one terminal.
+```bash
+gz sim worlds/swarm_world.sdf
+```
+Start communication bus in a different terminal.
+```bash
+python3 scripts/communication_bus.py --run
+```
+Spawn in drones in a third terminal. Change the variable <num_drones> to the desired amount of drones to spawn in.
+```bash
+bash scripts/spawn_drones.sh <num_drones>
+```
+In a fourth terminal, run the script to control the drones. <num_drones> must be the same value as the one used previously.
+```bash
+bash scripts/control_drones.sh <num_drones>
+```
+
+# Detailed Instructions
 
 ## World contents
 
@@ -117,7 +183,7 @@ The tests exercise the Python generator and communication logic. They do not rep
 
 ## Scope boundary / next integration point
 
-The communication bus transports arbitrary JSON-serializable payloads. It does not decide what a map update means or merge maps. Later, each drone's own map implementation can serialize a map delta and pass it to `send`; the receiving drone can consume returned messages from `advance`. The proposal's target-proximity probability updates and A* planning belong in a later phase, not in this terrain / communications deliverable.
+The communication bus transports arbitrary JSON-serializable payloads. It does not decide what a map update means or merge maps. Later, each drone's own map implementation can serialize a map delta and pass it to `send`; the receiving drone can consume returned messages from `advance`. <!--The proposal's target-proximity probability updates and A* planning belong in a later phase, not in this terrain / communications deliverable.-->
 
 # Drone Instructions
 
