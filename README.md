@@ -1,5 +1,5 @@
-# SAR Swarm Environment — Terrain + Communication 
-<!--(Phase 1)
+# SAR Swarm Environment<!-- — Terrain + Communication 
+(Phase 1)
 
 This package intentionally implements **only** the two requested foundations:
 
@@ -15,12 +15,22 @@ Detailed Instructions are in "Detailed Instructions" section.
 - Python 3.10+ (standard library only)
 - Gazebo Harmonic (`gz sim`)
 ## Setup
-From project directory:
+Install PX4, project is configured to use PX4 from ~/PX4-Autopilot. To change this, change the directory on the first line of "project/scripts/spawn_drones.sh".
+```bash
+git clone https://github.com/PX4/PX4-Autopilot.git --recursive
+```
+install the necessary dependencies:
+```bash
+cd ~/PX4-Autopilot
+bash ./Tools/setup/ubuntu.sh
+```
+
+Next, from project directory, generate the Gazebo world.
 ```bash
 python3 scripts/generate_terrain.py
 ```
 
-In the drone_proj directory, create a virtual environment 
+In the drone_proj directory, create a virtual environment.
 ```bash
 sudo apt install python3-venv
 python3 -m venv .venv
@@ -219,11 +229,13 @@ PX4 is installed through cloning a github repository:
 ```bash
 git clone https://github.com/PX4/PX4-Autopilot.git --recursive
 ```
+The project is configured to use PX4 from ~/PX4-Autopilot. To change this, change the directory on the first line of "project/scripts/spawn_drones.sh".
 
 Then install the necessary dependencies:
-
+```bash
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
+```
 
 ## Set Up Communication Bus
 We chose to simulate communication through the creation of a communication bus that would take care of sending and receiving messages between drones. It also allows us to change parameters such as message loss and communication range. To start up communication, run the command:

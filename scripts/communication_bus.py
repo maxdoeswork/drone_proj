@@ -238,6 +238,9 @@ def start_communication():
     # to measure time for advance()
     start_time = time.monotonic()
 
+    found_targets = set()
+    num_targets = bus.world["targets"]["count"]
+
     while True:
         try:
             # try to receive positions from drones, update if necessary
@@ -248,6 +251,14 @@ def start_communication():
 
             # update position of drones if msg received
             bus.set_position(drone_id, msg["position"])
+
+            for finding in msg["map_data"]["findings"]:
+                found_targets.add(finding["finding_id"])
+            if (len(found_targets) >= num_targets):
+                finished_msg = {"message_type": "finished"}
+
+                for addr in drone_sockets.values():
+                    server.sendto(json.dumps(finished_msg).encode(), addr)
 
             sim_time_ms = (time.monotonic() - start_time) * 1000
             # queue messages (map data) for applicable drones
