@@ -1,13 +1,4 @@
-# SAR Swarm Environment<!-- — Terrain + Communication 
-(Phase 1)
-
-This package intentionally implements **only** the two requested foundations:
-
-1. A lightweight Gazebo Harmonic search-area world and its 30 × 30 logical grid.
-2. A standalone Python peer-to-peer communication bus with range gating, optional terrain line-of-sight, packet loss, delay, and event logging.
-
-It does **not** launch PX4, spawn drones, implement A*, maintain drone maps, detect targets from cameras, or simulate batteries/failures.
--->
+# SAR Swarm Environment
 ## Problem
 Search and rescue is a very important field of research. When attempting to search for people
 who are missing or in distress, time is of utmost importance, as oftentimes, these people may be
