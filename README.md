@@ -8,10 +8,55 @@ This package intentionally implements **only** the two requested foundations:
 
 It does **not** launch PX4, spawn drones, implement A*, maintain drone maps, detect targets from cameras, or simulate batteries/failures.
 -->
+## Problem
+Search and rescue is a very important field of research. When attempting to search for people
+who are missing or in distress, time is of utmost importance, as oftentimes, these people may be
+in dangerous situations. This means that optimizing search methods is extremely necessary. In
+many search and rescue operations, UAVs are used, due to their efficiency in covering ground
+and ability to reach areas that humans may be unable to. The ability to attach various sensors also
+allows people to receive data undetectable by the human eye.
+
+
+Although UAVs are an effective method of search and rescue, they also come with tradeoffs. A
+big problem is managing battery life, as a small UAV has a limit to how big its battery can be.
+Additionally, one drone would only be able to do so much, much like how a single person would
+not be able to search very far. A solution to this would obviously be to deploy multiple drones.
+With UAV swarms, when utilizing a centralized system, a ground station manages the entire
+swarm. Although this allows swarms to potentially be more coordinated and efficient, it may
+prove inefficient in areas where communication isn’t as consistent or may fail often.
+
+## Solution
+
+The emerging platform that we are planning to use are UAVs, specifically trying to simulate a
+group of UAVs where each UAV will make its own decision on where to go rather than utilizing
+a central unit to plan out routes and manage communication. Each drone will have a map of the
+search area, allowing it to know which sections have already been searched. The map may also
+include some metric for determining which areas the search target is more likely to be in. The
+drones will use their individual maps to determine where to travel next. There may be multiple
+search targets at times, in which case the drones will update their map once they locate a target in
+order to give more weight to the nearby areas where the target was found, under the assumption
+that targets are likely to be close together.
+
+
+Each drone will get map updates from other drones, potentially using methods such as peer to
+peer communication protocols or broadcasting. Communication will be possible if two drones
+are close enough to each other.
+
+
+By implementing a drone swarm in such a way, the issue of communication failures becomes
+less of a problem, allowing utilization of drones in areas where sending messages or packets may
+fail frequently. Additionally, this implementation can be handy in case one of the drones in the
+swarm runs into some issue and stops working, such as when the battery is drained.
+Our main goal is to ensure that the drones are able to locate the given target as quickly as
+possible. Our main metric in evaluating the drone swarm will be seeing how long the drones take
+to locate the target. It is also important to see if the drones are able to avoid the same areas in the
+grid. We will measure the drone performance by adjusting the amount of packet loss that occurs
+and seeing how it affects the performance of the drones.
 
 # TLDR Steps:
 Detailed Instructions are in "Detailed Instructions" section.
 ## Requirements
+- Ubuntu (we tested everything on WSL2)
 - Python 3.10+ (standard library only)
 - Gazebo Harmonic (`gz sim`)
 ## Setup
@@ -23,7 +68,9 @@ install the necessary dependencies:
 ```bash
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
+make px4_sitl
 ```
+A restart of the terminal may potentially be needed.
 
 Next, from project directory, generate the Gazebo world.
 ```bash
@@ -40,23 +87,13 @@ Activate environment (must be done in directory that environment was created in)
 ```bash
 source .venv/bin/activate
 ```
-Install dependencies:
+Install dependencies from project directory:
 ```bash
-python -m pip install "numpy<2" scipy pillow
-python -m pip install "mavsdk<4"
-```
-Activate environment:
-```bash
-source .venv/bin/activate
-```
-Install dependencies:
-```bash
-python -m pip install "numpy<2" scipy pillow
-python -m pip install "mavsdk<4"
+python -m pip install -r documentation/required_packages.txt
 ```
 Create the Gazebo terrain.
 ```bash
-gz sim -s worlds/swarm_world.sdf
+python3 scripts/generate_terrain.py
 ```
 
 ## Running Simulation
@@ -64,6 +101,7 @@ Set Gazebo paths.
 ```bash
 export GZ_SIM_RESOURCE_PATH="$PWD/worlds:$HOME/PX4-Autopilot/Tools/simulation/gz/models:$GZ_SIM_RESOURCE_PATH"
 ```
+Running everything will require 4 terminals, each in the project directory "drone_proj/".
 Launch Gazebo in one terminal.
 ```bash
 gz sim worlds/swarm_world.sdf
@@ -81,8 +119,16 @@ In a fourth terminal, run the script to control the drones. <num_drones> must be
 bash scripts/control_drones.sh <num_drones>
 ```
 
-# Detailed Instructions
 
+
+
+
+
+
+
+
+
+# Detailed Instructions
 ## World contents
 
 - 300 m × 300 m terrain, represented by a generated COLLADA triangle mesh used for both visual and collision geometry.
@@ -95,10 +141,9 @@ bash scripts/control_drones.sh <num_drones>
 
 ## Requirements
 
+- Ubuntu
 - Python 3.10+ (standard library only)
 - Gazebo Harmonic (`gz sim`)
-
-No `pip install` is required for the included scripts.
 
 ## Generate / regenerate the world
 
@@ -145,7 +190,7 @@ This generates target locations away from the river, takeoff pad, and obstacle f
 
 ## Communication bus quick start
 
-The communication layer is independent of Gazebo / PX4. It accepts drone positions from whatever simulator adapter is added later.
+The communication layer is independent of Gazebo / PX4. 
 
 ```python
 from scripts.communication_bus import CommunicationBus
@@ -191,9 +236,53 @@ python3 -m unittest discover -s tests -v
 
 The tests exercise the Python generator and communication logic. They do not replace opening the world in your local Gazebo Harmonic installation; rendering and mesh-collision behavior must be verified on the target WSL machine.
 
-## Scope boundary / next integration point
+## Decentralized search policy
 
-The communication bus transports arbitrary JSON-serializable payloads. It does not decide what a map update means or merge maps. Later, each drone's own map implementation can serialize a map delta and pass it to `send`; the receiving drone can consume returned messages from `advance`. <!--The proposal's target-proximity probability updates and A* planning belong in a later phase, not in this terrain / communications deliverable.-->
+The policy implementation is in `scripts/search_policy.py`; its map state and pathfinding are provided by `scripts/map.py` (`DroneMap`). Read `SEARCH_POLICY.md` for the decision rules and API.
+
+A minimal example:
+
+```python
+import json
+from scripts.search_policy import DecentralizedSearchPolicy, TargetProximityDetector
+
+with open("config/simulation.json", encoding="utf-8") as f:
+    config = json.load(f)
+
+policy = DecentralizedSearchPolicy("drone_0", config)
+detector = TargetProximityDetector(config)
+current_x, current_y = -118.0, -118.0
+current_cell = policy.observe_position(current_x, current_y)
+# Supply only peer positions this drone has locally observed/received.
+known_peer_positions = {
+    "drone_1": (-35.0, 12.0, 15.0),
+    "drone_2": (18.0, 44.0, 15.0),
+}
+path = policy.plan_next_path(current_cell, peer_positions=known_peer_positions)
+print("Next path:", path)
+
+# The simulator-side proximity detector checks the configured 10 m radius.
+# When it reports a target, pass the drone's estimated location to the policy.
+for target_id in detector.detect(current_x, current_y):
+    policy.report_target_found(target_id, current_x, current_y)
+
+# In the flight loop, mark each cell only after the drone reaches it:
+for next_cell in (path or [])[1:]:
+    # await fly_to_cell(next_cell)
+    policy.map.mark_visited(next_cell, policy.drone_id)
+
+# After the simulator reports a target detection, use the estimated
+# detection location (not the hidden exact target coordinate):
+policy.report_target_found("target_01", estimated_x=-40.0, estimated_y=35.0)
+
+# Periodically broadcast the full, idempotent knowledge snapshot.
+snapshot = policy.create_map_update()
+```
+
+A received snapshot is merged with `policy.receive_map_update(payload)`. The policy never reads another drone's in-memory map directly. Full snapshots are intentionally repeatable: a later successful transmission can recover facts lost in an earlier packet.
+
+The goal-selection utility combines target-clustering evidence, attraction toward unvisited configured POIs, average separation from locally known peer positions while rewarding peers remaining within communication range, nearby unexplored cells, and normalized travel cost. The POI incentive and policy weights are configurable under `search_policy` in `config/simulation.json`. A*'s internal octile-distance heuristic remains unchanged; the composite utility chooses the goal, then A* finds the obstacle-aware route. The target-clustering score is a relative Gaussian influence, not a statistically calibrated probability distribution.
+
 
 # Drone Instructions
 
@@ -213,8 +302,7 @@ source .venv/bin/activate
 ```
 Install dependencies:
 ```bash
-python -m pip install "numpy<2" scipy pillow
-python -m pip install "mavsdk<4"
+python -m pip install -r documentation/required_packages.txt
 ```
 
 Use
@@ -235,7 +323,9 @@ Then install the necessary dependencies:
 ```bash
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
+make px4_sitl
 ```
+A restart of the terminal may potentially be needed.
 
 ## Set Up Communication Bus
 We chose to simulate communication through the creation of a communication bus that would take care of sending and receiving messages between drones. It also allows us to change parameters such as message loss and communication range. To start up communication, run the command:
@@ -286,7 +376,7 @@ pkill -x px4
 ```
 
 # Drone Controller
-The code that controls the drone is located at scripts/drone_control,py. In order to run it, simply use the command:
+The code that controls the drone is located at scripts/drone_control.py. In order to run it, simply use the command:
 ```bash
 python3 scripts/drone_control.py <drone_id>
 ```
@@ -297,5 +387,3 @@ For multiple spawned in drones, instead use the shell script file scripts/contro
 bash scripts/control_drones.sh <num_drones>
 ```
 However many drones were spawned in using the spawn_drones.sh script should be used as <num_drones>. The script will automatically launch python processes with drone_ids that correspond to each drone.
-
-Currently, the path that the drones is hardcoded and can only support 2 drones.
