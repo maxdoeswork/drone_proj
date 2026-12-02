@@ -48,7 +48,7 @@ and seeing how it affects the performance of the drones.
 Detailed Instructions are in "Detailed Instructions" section.
 ## Requirements
 - Ubuntu (we tested everything on WSL2)
-- Python 3.10+ (standard library only)
+- Python 3.10+
 - Gazebo Harmonic (`gz sim`)
 ## Setup
 Install PX4, project is configured to use PX4 from ~/PX4-Autopilot. To change this, change the directory on the first line of "project/scripts/spawn_drones.sh".
@@ -59,13 +59,11 @@ install the necessary dependencies:
 ```bash
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
-make px4_sitl
 ```
 A restart of the terminal may potentially be needed.
-
-Next, from project directory, generate the Gazebo world.
+Then, run the following:
 ```bash
-python3 scripts/generate_terrain.py
+make px4_sitl
 ```
 
 In the drone_proj directory, create a virtual environment.
@@ -82,12 +80,15 @@ Install dependencies from project directory:
 ```bash
 python -m pip install -r documentation/required_packages.txt
 ```
-Create the Gazebo terrain.
+
+
+## Running Simulation
+
+From project directory, generate the Gazebo world.
 ```bash
 python3 scripts/generate_terrain.py
 ```
 
-## Running Simulation
 Set Gazebo paths.
 ```bash
 export GZ_SIM_RESOURCE_PATH="$PWD/worlds:$HOME/PX4-Autopilot/Tools/simulation/gz/models:$GZ_SIM_RESOURCE_PATH"
@@ -133,7 +134,7 @@ bash scripts/control_drones.sh <num_drones>
 ## Requirements
 
 - Ubuntu
-- Python 3.10+ (standard library only)
+- Python 3.10+
 - Gazebo Harmonic (`gz sim`)
 
 ## Generate / regenerate the world
@@ -179,34 +180,6 @@ python3 scripts/generate_terrain.py --randomize-targets --seed 123
 
 This generates target locations away from the river, takeoff pad, and obstacle footprints, then writes the exact generated positions back to the JSON file so that the world and config remain reproducible. Re-run with the same seed and unchanged terrain configuration to reproduce the same positions.
 
-## Communication bus quick start
-
-The communication layer is independent of Gazebo / PX4. 
-
-```python
-from scripts.communication_bus import CommunicationBus
-
-bus = CommunicationBus(event_log_path="data/communication_events.jsonl")
-bus.set_position("drone_1", (-40, 0, 15))
-bus.set_position("drone_2", (20, 0, 15))
-
-# Send a map delta at simulation time 0 ms.
-bus.send(
-    "drone_1",
-    {"kind": "map_delta", "visited_cells": [[2, 3], [2, 4]]},
-    sim_time_ms=0,
-)
-
-# Advance with simulation time; configured 100 ms delay means it is not due at 99 ms.
-received = bus.advance(100)
-print(received)
-```
-
-Or run the small demonstration:
-
-```bash
-python3 scripts/communication_bus.py --demo
-```
 
 ### Position convention
 
@@ -217,15 +190,6 @@ python3 scripts/communication_bus.py --demo
 - A packet is queued after range / LOS checks and the packet-loss draw. `advance(sim_time_ms)` releases due messages.
 - The link is checked again at delivery time; if the drones have moved out of range (or become terrain-occluded), the in-flight message is dropped.
 
-## Tests
-
-From this directory:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-The tests exercise the Python generator and communication logic. They do not replace opening the world in your local Gazebo Harmonic installation; rendering and mesh-collision behavior must be verified on the target WSL machine.
 
 ## Decentralized search policy
 
@@ -314,10 +278,12 @@ Then install the necessary dependencies:
 ```bash
 cd ~/PX4-Autopilot
 bash ./Tools/setup/ubuntu.sh
-make px4_sitl
 ```
 A restart of the terminal may potentially be needed.
-
+Then, run the following:
+```bash
+make px4_sitl
+```
 ## Set Up Communication Bus
 We chose to simulate communication through the creation of a communication bus that would take care of sending and receiving messages between drones. It also allows us to change parameters such as message loss and communication range. To start up communication, run the command:
 ```bash
